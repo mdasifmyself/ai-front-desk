@@ -195,8 +195,7 @@ export default function Calls({ snap, now, target, setTarget, boost, reload }: {
               <p style={{ fontSize: 14, color: "var(--text-2)" }}>{k.summary}</p>
               {!k.sample && k.call_id.startsWith("conv_") && (
                 <details>
-                  <summary>Recording and transcript</summary>
-                  <audio controls preload="none" src={`/api/recording?id=${k.call_id}`} />
+                  <summary>Transcript</summary>
                   <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                     {safeTurns(k.transcript).map((t, i) => <p key={i} style={{ fontSize: 13 }}><b>{t.role === "agent" ? "Ava" : "Caller"}:</b> {t.message}</p>)}
                   </div>
