@@ -12,7 +12,7 @@ export function ago(iso: string, now = Date.now()) {
 }
 
 export const dayTime = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
+  new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso)).replace(/\b([ap])m\b/, (m) => m.toUpperCase());
 export const time = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 export const dayLabel = (iso: string) =>
@@ -23,4 +23,9 @@ export const dayKey = (iso: string) =>
 export const mmss = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.round(secs) % 60).padStart(2, "0")}`;
 export const initials = (name: string) => (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 export const displayName = (name: string) => name?.trim() || "New contact";
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/* Log lines come from the server as short codes: make dates readable, use commas, keep record numbers on one line. */
+export const tidy = (s = "") => s
+  .replace(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/g, (_, _y, m, d, h, min) => `${+d} ${MON[+m - 1]}, ${+h % 12 || 12}:${min} ${+h < 12 ? "AM" : "PM"}`)
+  .replace(/ · /g, ", ").replace(/C-(S?\d)/g, "C\u2011$1");
 export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);

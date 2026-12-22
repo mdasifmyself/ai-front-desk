@@ -1,25 +1,26 @@
 "use client";
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { AlertTriangle, Database, FileText, MessageCircle, MessagesSquare, NotebookPen, RefreshCw, Save, ShieldCheck, ListFilter, LayoutDashboard, Wrench } from "lucide-react";
 import type { Snapshot } from "@/lib/types";
-import { Feed } from "./ui";
+import { Avatar, Feed } from "./ui";
 import { displayName } from "@/lib/format";
 
-const FLOWS = [
-  ["01", "Lead intake + AI qualification", "Website form → save first → OpenAI score and follow-up → CRM"],
-  ["02", "Voice agent tools", "Function calls from the voice agent: free times, booking, CRM, callback"],
-  ["03", "After-call processing", "Transcript → AI call note, outcome, stage, WhatsApp follow-up"],
-  ["04", "Patient chat agent", "WhatsApp-ready chat with the same knowledge and booking rules"],
-  ["05", "Comment filter", "Labels comments, replies only to real enquiries"],
-  ["06", "CRM retry queue", "Every 2 minutes: resends leads the CRM missed"],
-  ["07", "Console API", "Feeds this dashboard"],
-  ["08", "Error alerts", "Any crash is logged and flagged"],
+const FLOWS: { icon: React.ElementType; name: string; what: string; when: string }[] = [
+  { icon: FileText, name: "New lead", what: "Saves, scores, adds to the CRM, writes a follow-up", when: "Form sent" },
+  { icon: Wrench, name: "Voice agent tools", what: "Free times, booking, CRM and callback", when: "During a call" },
+  { icon: NotebookPen, name: "After the call", what: "Call notes, outcome and WhatsApp follow-up", when: "Call ends" },
+  { icon: MessagesSquare, name: "Patient chat", what: "Same knowledge and booking rules as the calls", when: "Message in" },
+  { icon: ListFilter, name: "Comment filter", what: "Labels comments, answers only the ones that need it", when: "On request" },
+  { icon: RefreshCw, name: "CRM retry", what: "Sends leads again if the CRM missed them", when: "Every 2 minutes" },
+  { icon: LayoutDashboard, name: "Dashboard data", what: "Feeds the screens you are looking at", when: "On every update" },
+  { icon: AlertTriangle, name: "Error alerts", what: "Logs and flags anything that breaks", when: "On an error" },
 ];
 
-export default function Automations({ snap, now, reload, boost }: { snap: Snapshot; now: number; reload: () => void; boost: (ms?: number) => void }) {
+export default function Automations({ snap, now, reload, boost, onOpenLead }: { snap: Snapshot; now: number; reload: () => void; boost: (ms?: number) => void; onOpenLead: (id: string) => void }) {
   const [busy, setBusy] = useState(false);
   const queued = snap.leads.filter((l) => l.crm_status === "queued");
-  const system = snap.activity.filter((a) => ["queue", "crm", "error"].includes(a.kind)).slice(0, 10);
+  const system = snap.activity.filter((a) => ["queue", "crm", "error"].includes(a.kind)).slice(0, 7);
+  const off = snap.outage;
 
   const toggle = async () => {
     setBusy(true);
@@ -31,55 +32,42 @@ export default function Automations({ snap, now, reload, boost }: { snap: Snapsh
 
   return (
     <>
-      <div className="top">
-        <div>
-          <h1>Automations</h1>
-          <p className="sub">Eight n8n workflows run this clinic. Turn the CRM off below and watch the safety net keep every lead.</p>
+      <div className="top"><h1>Automations</h1></div>
+      <section className="card flowcard" aria-labelledby="a-flow">
+        <div className="card-h"><h2 id="a-flow">What happens to a new lead</h2></div>
+        <div className="flow">
+          <div className="node"><span className="ic"><FileText size={25} strokeWidth={1.8} /></span><b>Form sent</b><small>Clinic website</small></div>
+          <div className="node"><span className="ic"><Save size={25} strokeWidth={1.8} /></span><b>Saved first</b><small>n8n</small></div>
+          <div className={`node${off ? " held" : ""}`}><span className="ic"><img src="/openai.svg" alt="" /></span><b>Scored</b><small>OpenAI</small></div>
+          <div className={`node${off ? " down" : ""}`}><span className="ic">{off ? <AlertTriangle size={25} strokeWidth={1.8} /> : <Database size={25} strokeWidth={1.8} />}</span><b>In the CRM</b><small>{off ? "Not answering" : snap.crm}</small></div>
+          <div className="node"><span className="ic"><MessageCircle size={25} strokeWidth={1.8} /></span><b>Follow-up written</b><small>For WhatsApp</small></div>
         </div>
-      </div>
-      <div className="grid2">
-        <div className="stack">
-          <section className="card">
-            <div className="outage">
-              <div>
-                <h2 style={{ marginBottom: 4 }}><ShieldCheck size={18} /> Simulate a CRM outage</h2>
-                <p className="muted">When on, the CRM “stops answering”. New leads are still saved first, marked as queued, and resent every 2 minutes. Turn it off and they sync by themselves, with no duplicates.</p>
-              </div>
-              <button className={`switch${snap.outage ? " on" : ""}`} role="switch" aria-checked={snap.outage} aria-label="Simulate CRM outage" onClick={toggle} disabled={busy} />
-            </div>
-            {snap.outage && <p className="note" style={{ marginTop: 12 }}>Outage is on. Send a test lead now: it will show “Queued · retrying”.</p>}
-          </section>
-          <section className="card">
-            <h2>Retry queue <span className="muted">{queued.length} waiting</span></h2>
-            {!queued.length && <p className="muted">Empty: every lead is in the CRM.</p>}
-            {queued.map((l) => <p key={l.lead_id} style={{ fontSize: 14, marginBottom: 6 }}><span className="chip bad">Attempt {l.crm_attempts}</span> {displayName(l.name)} · <span className="muted">{l.crm_error}</span></p>)}
-          </section>
-          <section className="card">
-            <h2>CRM and system log</h2>
-            <Feed items={system} leads={snap.leads} now={now} />
-          </section>
+        <div className={`net${off || queued.length ? " on" : ""}`}>
+          <span className="fi">{off || queued.length ? <RefreshCw size={20} /> : <ShieldCheck size={20} />}</span>
+          <div aria-live="polite">
+            <b>{queued.length ? `${queued.length} ${queued.length === 1 ? "lead" : "leads"} kept safe, waiting for the CRM` : off ? "The CRM is off. Send a test lead now." : "No lead is lost if the CRM goes down"}</b>
+            <small>{queued.length || off ? "Sent again every 2 minutes, never twice." : "Switch it off and see for yourself."}</small>
+          </div>
+          <label className="switchrow"><span>CRM {off ? "off" : "on"}</span><button className="switch" role="switch" aria-checked={!off} aria-label="CRM connection" onClick={toggle} disabled={busy} /></label>
         </div>
-        <div className="stack">
-          <section className="card">
-            <h2>The workflows</h2>
-            <div className="flows">
-              {FLOWS.map(([n, name, what]) => (
-                <div className="flow" key={n}>
-                  <span className="flow-n">{n}</span>
-                  <div><b>{name}</b><p>{what}</p></div>
-                  <span className="chip ok">Live</span>
-                </div>
-              ))}
-            </div>
-          </section>
-          <section className="card">
-            <h2>How it fits together</h2>
-            <div className="arch">
-              <span>Website form</span><i>→</i><span>n8n</span><i>→</i><span>OpenAI</span><i>→</i><span>CRM ({snap.crm})</span><i>→</i><span>ElevenLabs voice agent</span><i>→</i><span>Calendar</span><i>→</i><span>WhatsApp</span>
-            </div>
-            <p className="muted" style={{ marginTop: 12 }}>The CRM step is one adapter: HubSpot, Pipedrive and GoHighLevel take the same lead with a different field map.</p>
-          </section>
-        </div>
+        {queued.length > 0 && (
+          <div className="rows" style={{ marginTop: 10 }}>
+            {queued.map((l) => <div className="row" key={l.lead_id} style={{ gridTemplateColumns: "40px minmax(0,1fr) auto" }}><Avatar name={l.name} /><div className="cut"><b className="cut">{displayName(l.name)}</b><small className="cut">{l.crm_error}</small></div><span className="chip bad">Tried {l.crm_attempts} {l.crm_attempts === 1 ? "time" : "times"}</span><button className="hitarea" onClick={() => onOpenLead(l.lead_id)} aria-label={`Open ${displayName(l.name)}`} /></div>)}
+          </div>
+        )}
+      </section>
+
+      <div className="auto2">
+        <section className="card">
+          <div className="card-h"><h2>n8n workflows<span className="n">{FLOWS.length}</span></h2></div>
+          <div className="rows">
+            {FLOWS.map((f) => <div className="row wf" key={f.name} style={{ cursor: "default" }}><span className="ic"><f.icon size={18} strokeWidth={1.9} /></span><div><b>{f.name}</b><small>{f.what}</small></div><small>{f.when}</small></div>)}
+          </div>
+        </section>
+        <section className="card">
+          <div className="card-h"><h2>CRM log</h2></div>
+          <Feed items={system} leads={snap.leads} now={now} />
+        </section>
       </div>
     </>
   );
