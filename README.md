@@ -6,6 +6,14 @@ lead is scored in seconds, and the team sees the whole day on one screen.
 - **Live:** https://frontdesk.asifmyself.xyz (a shared test space with a sample clinic; please use made-up details)
 - **Case study:** https://asifmyself.xyz/case-studies/dental-ai-front-desk
 
+<!-- demo-video:start -->
+## Watch the demo
+
+https://github.com/user-attachments/assets/73cb8fb5-5643-40b7-a6ef-ffc34d89fa76
+
+3:02 minutes, English, with subtitles. In full HD: [Vimeo](https://vimeo.com/1257584058) · [YouTube](https://youtu.be/b8OUdmOGVzw)
+<!-- demo-video:end -->
+
 ## What it does
 
 | Step | What happens |
